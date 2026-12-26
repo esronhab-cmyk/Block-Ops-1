@@ -2,7 +2,7 @@ export const WEAPONS = {
   smg: {
     name: 'Vector-9', catLabel: 'SMG',
     skins: [
-      { label: 'Cyber Pulse', primary: 0x06b6d4, accent: 0x1e1b4b, emissive: 0x0891b2 },
+      { label: 'Neon Test', primary: 0x06b6d4, accent: 0x1e1b4b, emissive: 0x0891b2 },
       { label: 'Crimson Ops', primary: 0xdc2626, accent: 0x18181b, emissive: 0x7f1d1d }
     ]
   },
