@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Block Ops - Dockyard Arena</title>
+  <title>Block Ops - Fast Arena & Dig</title>
   <style>
     * { box-sizing: border-box; user-select: none; }
     body {
       margin: 0;
       overflow: hidden;
-      background: #111827;
+      background: #0f172a;
       font-family: system-ui, -apple-system, Arial, sans-serif;
       color: #f9fafb;
     }
@@ -17,7 +17,7 @@
       position: fixed;
       top: 14px;
       left: 14px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.14);
       padding: 10px 14px;
       border-radius: 10px;
@@ -30,7 +30,7 @@
       position: fixed;
       bottom: 16px;
       right: 16px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.8);
       border: 1px solid rgba(255, 255, 255, 0.14);
       padding: 10px 14px;
       border-radius: 10px;
@@ -55,6 +55,26 @@
     }
     #crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
     #crosshair::after { top: 0; left: 8px; width: 2px; height: 18px; }
+
+    #scope-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8;
+      background: radial-gradient(circle at center, transparent 140px, rgba(2, 6, 23, 0.92) 144px);
+    }
+    #scope-overlay.active { display: block; }
+    #scope-ring {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 288px;
+      height: 288px;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(52, 211, 153, 0.8);
+      border-radius: 50%;
+    }
 
     #action-buttons {
       position: fixed;
@@ -91,7 +111,7 @@
     }
     .panel {
       width: 100%;
-      max-width: 680px;
+      max-width: 700px;
       background: rgba(15, 23, 42, 0.96);
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 16px;
@@ -146,14 +166,14 @@
       cursor: pointer;
     }
     #start-btn:hover { background: #34d399; }
-    .controls-hint { margin-top: 12px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+    .controls-hint { margin-top: 12px; font-size: 12px; color: #94a3b8; line-height: 1.55; }
   </style>
 </head>
 <body>
   <div id="hud">
-    <div><strong>BLOCK OPS // DOCKYARD</strong></div>
+    <div><strong>BLOCK OPS // FAST ARENA</strong></div>
     <div>Score: <span id="score">0</span> &nbsp;|&nbsp; Operator: <span id="hud-op">Vanguard</span></div>
-    <div>Status: <span id="hud-state">Ready</span></div>
+    <div>Status: <span id="hud-state">Ready</span> &nbsp;|&nbsp; Dug: <span id="hud-dug">0</span></div>
   </div>
 
   <div id="weapon-hud">
@@ -162,6 +182,7 @@
   </div>
 
   <div id="crosshair"></div>
+  <div id="scope-overlay"><div id="scope-ring"></div></div>
 
   <div id="action-buttons">
     <button id="btn-jump" class="action-btn" type="button">JUMP [Space]</button>
@@ -171,7 +192,7 @@
   <div id="overlay">
     <div class="panel">
       <h1>BLOCK OPS</h1>
-      <p class="sub">Dockyard arena prototype — pick your operator, weapon category, skin, and look sensitivity.</p>
+      <p class="sub">Fast-paced arena with slide-jump, peeking, dolphin dive, buildings, sniper scope, and digging.</p>
 
       <div class="grid-2">
         <div>
@@ -182,8 +203,8 @@
           </select>
         </div>
         <div>
-          <label class="block-label" for="sens-range">Crosshair Sensitivity: <span id="sens-val">2.4x</span></label>
-          <input id="sens-range" type="range" min="0.5" max="6.0" step="0.1" value="2.4" />
+          <label class="block-label" for="sens-range">Crosshair Sensitivity: <span id="sens-val">2.8x</span></label>
+          <input id="sens-range" type="range" min="0.8" max="7.0" step="0.1" value="2.8" />
         </div>
       </div>
 
@@ -193,7 +214,7 @@
           <select id="cat-select">
             <option value="smg">SMG — Vector-9</option>
             <option value="lmg">LMG — Saw-249</option>
-            <option value="sniper">Sniper — Lynx-50</option>
+            <option value="sniper">Sniper — Lynx-50 (Scope + ADS)</option>
             <option value="shotgun">Shotgun — Breach-12</option>
             <option value="marksman">Marksman — Viper-MK</option>
           </select>
@@ -209,7 +230,8 @@
 
       <button id="start-btn" type="button">DEPLOY INTO ARENA</button>
       <div class="controls-hint">
-        Move: <strong>WASD</strong> &nbsp;|&nbsp; Jump: <strong>Space</strong> or <strong>JUMP</strong> &nbsp;|&nbsp; Slide: <strong>Shift / C</strong> or <strong>SLIDE</strong> &nbsp;|&nbsp; Shoot: <strong>Left Click</strong> &nbsp;|&nbsp; Pause / Menu: <strong>ESC</strong>
+        Move: <strong>WASD</strong> &nbsp;|&nbsp; Jump / Slide-Jump: <strong>Space</strong> &nbsp;|&nbsp; Run-Slide: <strong>Shift / C</strong> (while moving) &nbsp;|&nbsp; Dolphin Dive: <strong>X</strong><br/>
+        Peek: <strong>Q / E</strong> &nbsp;|&nbsp; Shoot: <strong>Left Click</strong> &nbsp;|&nbsp; Scope / Aim: <strong>Right Click</strong> &nbsp;|&nbsp; Dig Ground: <strong>F</strong> &nbsp;|&nbsp; Menu: <strong>ESC</strong>
       </div>
     </div>
   </div>
@@ -217,42 +239,38 @@
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 
+    // === 1. WEAPON & OPERATOR DATA ===
     const WEAPONS = {
       smg: {
-        name: 'Vector-9',
-        catLabel: 'SMG',
+        name: 'Vector-9', catLabel: 'SMG',
         skins: [
           { label: 'Cyber Pulse', primary: 0x06b6d4, accent: 0x1e1b4b, emissive: 0x0891b2 },
           { label: 'Crimson Ops', primary: 0xdc2626, accent: 0x18181b, emissive: 0x7f1d1d }
         ]
       },
       lmg: {
-        name: 'Saw-249',
-        catLabel: 'LMG',
+        name: 'Saw-249', catLabel: 'LMG',
         skins: [
           { label: 'Desert Sand', primary: 0xd6b472, accent: 0x4b5563, emissive: 0x000000 },
           { label: 'Cobalt Strike', primary: 0x2563eb, accent: 0x0f172a, emissive: 0x1d4ed8 }
         ]
       },
       sniper: {
-        name: 'Lynx-50',
-        catLabel: 'Sniper',
+        name: 'Lynx-50', catLabel: 'Sniper',
         skins: [
           { label: 'Arctic Ghost', primary: 0xf1f5f9, accent: 0x64748b, emissive: 0x000000 },
           { label: 'Gold Rush', primary: 0xf59e0b, accent: 0x1c1917, emissive: 0x92400e }
         ]
       },
       shotgun: {
-        name: 'Breach-12',
-        catLabel: 'Shotgun',
+        name: 'Breach-12', catLabel: 'Shotgun',
         skins: [
           { label: 'Hazard Stripe', primary: 0xeab308, accent: 0x111827, emissive: 0x000000 },
           { label: 'Obsidian', primary: 0x1f2937, accent: 0x9ca3af, emissive: 0x111827 }
         ]
       },
       marksman: {
-        name: 'Viper-MK',
-        catLabel: 'Marksman',
+        name: 'Viper-MK', catLabel: 'Marksman',
         skins: [
           { label: 'Forest Camo', primary: 0x3f6212, accent: 0x365314, emissive: 0x000000 },
           { label: 'Solar Flare', primary: 0xf97316, accent: 0x431407, emissive: 0x9a3412 }
@@ -261,32 +279,23 @@
     };
 
     const OPERATORS = {
-      vanguard: { label: 'Vanguard', suit: 0x1e3a8a, vest: 0x334155 },
-      striker:  { label: 'Striker',  suit: 0xb48a5a, vest: 0x3f4d36 }
+      vanguard: { label: 'Vanguard', suit: 0x1e3a8a },
+      striker:  { label: 'Striker',  suit: 0xb48a5a }
     };
 
-    // Procedural textures for richer dockyard surface detail
     function makeGridTexture(baseHex, lineHex, repeatX = 1, repeatY = 1) {
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 256;
+      c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = baseHex;
       ctx.fillRect(0, 0, 256, 256);
-
       ctx.strokeStyle = lineHex;
       ctx.lineWidth = 4;
       for (let x = 0; x <= 256; x += 32) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, 256);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
       }
       for (let y = 0; y <= 256; y += 64) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(256, y);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
       }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -295,14 +304,20 @@
       return tex;
     }
 
+    // === 2. SCENE, CAMERA & LIGHTING ===
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x94a3b8);
-    scene.fog = new THREE.FogExp2(0x94a3b8, 0.016);
+    scene.fog = new THREE.FogExp2(0x94a3b8, 0.014);
 
-    const camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.1, 140);
+    const BASE_FOV = 82;
+    const SCOPE_FOV = 32;
+    const ADS_FOV = 56;
+    const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.1, 160);
+
     const STAND_EYE = 1.72;
-    const SLIDE_EYE = 0.85;
-    camera.position.set(0, STAND_EYE, 14);
+    const SLIDE_EYE = 0.78;
+    const DIVE_EYE = 0.58;
+    camera.position.set(0, STAND_EYE, 15);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -310,39 +325,84 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
     document.body.appendChild(renderer.domElement);
 
-    // Lighting
-    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.15);
+    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.2);
     scene.add(hemi);
-
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.85);
-    sun.position.set(18, 28, 16);
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.9);
+    sun.position.set(22, 34, 18);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 85;
-    const d = 28;
-    sun.shadow.camera.left = -d;
-    sun.shadow.camera.right = d;
-    sun.shadow.camera.top = d;
-    sun.shadow.camera.bottom = -d;
+    const sd = 32;
+    sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd;
+    sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
     scene.add(sun);
 
-    // Dockyard ground
-    const groundTex = makeGridTexture('#475569', '#334155', 14, 14);
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(56, 56),
-      new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.85, metalness: 0.1 })
+    // === 3. DIGGABLE MINECRAFT-STYLE GROUND GRID ===
+    const TILE_SIZE = 4;
+    const GRID_HALF = 28; // -28 to +28
+    const digDepthMap = new Map(); // "gx,gz" -> depth in meters (0, 1.4, 2.8)
+    const digMeshMap = new Map();
+    const dirtTex = makeGridTexture('#6b4423', '#452710', 1, 1);
+    const dirtMat = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.9 });
+    const topFloorTex = makeGridTexture('#475569', '#334155', 14, 14);
+    const baseFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(GRID_HALF * 2, GRID_HALF * 2),
+      new THREE.MeshStandardMaterial({ map: topFloorTex, roughness: 0.85 })
     );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
+    baseFloor.rotation.x = -Math.PI / 2;
+    baseFloor.receiveShadow = true;
+    scene.add(baseFloor);
 
-    const colliders = []; // { minX, maxX, minZ, maxZ, height }
-    function addSolidBox(w, h, d, x, y, z, colorHex, repeatX = 2, repeatY = 1) {
-      const tex = makeGridTexture('#' + colorHex.toString(16).padStart(6, '0'), 'rgba(15,23,42,0.35)', repeatX, repeatY);
+    // Sub-floor pit bed so digging down reveals a real trench floor
+    const pitFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(GRID_HALF * 2, GRID_HALF * 2),
+      new THREE.MeshStandardMaterial({ map: makeGridTexture('#29190c', '#1a0f07', 14, 14), roughness: 0.95 })
+    );
+    pitFloor.rotation.x = -Math.PI / 2;
+    pitFloor.position.y = -3.0;
+    pitFloor.receiveShadow = true;
+    scene.add(pitFloor);
+
+    let dugCount = 0;
+    const hudDug = document.getElementById('hud-dug');
+
+    function getGroundHeightAt(x, z) {
+      const gx = Math.round(x / TILE_SIZE) * TILE_SIZE;
+      const gz = Math.round(z / TILE_SIZE) * TILE_SIZE;
+      const depth = digDepthMap.get(`${gx},${gz}`) || 0;
+      return -depth;
+    }
+
+    function digAtWorldPos(wx, wz) {
+      const gx = Math.max(-24, Math.min(24, Math.round(wx / TILE_SIZE) * TILE_SIZE));
+      const gz = Math.max(-24, Math.min(24, Math.round(wz / TILE_SIZE) * TILE_SIZE));
+      const key = `${gx},${gz}`;
+      const currentDepth = digDepthMap.get(key) || 0;
+      if (currentDepth >= 2.6) return;
+      const nextDepth = +(currentDepth + 1.3).toFixed(2);
+      digDepthMap.set(key, nextDepth);
+      dugCount++;
+      hudDug.textContent = dugCount;
+
+      if (digMeshMap.has(key)) scene.remove(digMeshMap.get(key));
+      // Build a sunken pit rim block around the dug tile so you see pit walls
+      const pitWall = new THREE.Mesh(
+        new THREE.BoxGeometry(TILE_SIZE, nextDepth, TILE_SIZE),
+        dirtMat
+      );
+      pitWall.position.set(gx, -nextDepth / 2, gz);
+      pitWall.receiveShadow = true;
+      pitWall.castShadow = true;
+      scene.add(pitWall);
+      digMeshMap.set(key, pitWall);
+    }
+
+    // === 4. BUILDINGS, CONTAINERS & COVER ===
+    const colliders = [];
+    function addSolidBox(w, h, d, x, y, z, colorHex, rx = 2, ry = 1) {
+      const tex = makeGridTexture('#' + colorHex.toString(16).padStart(6, '0'), 'rgba(15,23,42,0.35)', rx, ry);
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(w, h, d),
         new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65, metalness: 0.25 })
@@ -351,70 +411,70 @@
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       scene.add(mesh);
-      colliders.push({
-        minX: x - w / 2,
-        maxX: x + w / 2,
-        minZ: z - d / 2,
-        maxZ: z + d / 2,
-        height: y + h / 2
-      });
+      colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, height: y + h / 2 });
       return mesh;
     }
 
-    // Open-ended shipping container (left, right, roof walls so player can run through)
+    // Multi-wall dockyard buildings with open entryways
+    function addBuilding(cx, cz, w, h, d, colorHex) {
+      const wallT = 0.6;
+      const gap = 3.2;
+      // Back wall
+      addSolidBox(w, h, wallT, cx, h / 2, cz - d / 2, colorHex, 3, 2);
+      // Left wall
+      addSolidBox(wallT, h, d, cx - w / 2, h / 2, cz, colorHex, 3, 2);
+      // Right wall
+      addSolidBox(wallT, h, d, cx + w / 2, h / 2, cz, colorHex, 3, 2);
+      // Front wall split around a doorway
+      const sideW = Math.max(1.5, (w - gap) / 2);
+      addSolidBox(sideW, h, wallT, cx - w / 2 + sideW / 2, h / 2, cz + d / 2, colorHex, 2, 2);
+      addSolidBox(sideW, h, wallT, cx + w / 2 - sideW / 2, h / 2, cz + d / 2, colorHex, 2, 2);
+      // Lintel over doorway
+      addSolidBox(gap, h * 0.28, wallT, cx, h * 0.86, cz + d / 2, colorHex, 1, 1);
+      // Roof
+      addSolidBox(w + 0.4, 0.45, d + 0.4, cx, h + 0.22, cz, 0x1e293b, 3, 3);
+    }
+
     function addContainer(w, h, d, x, y, z, rotY, colorHex) {
       const group = new THREE.Group();
       group.position.set(x, y, z);
       group.rotation.y = rotY;
       const tex = makeGridTexture('#' + colorHex.toString(16).padStart(6, '0'), 'rgba(0,0,0,0.35)', 3, 1);
       const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.58, metalness: 0.35 });
-
-      const wallThick = 0.28;
-      const sideL = new THREE.Mesh(new THREE.BoxGeometry(wallThick, h, d), mat);
-      sideL.position.set(-w / 2 + wallThick / 2, h / 2, 0);
-      const sideR = new THREE.Mesh(new THREE.BoxGeometry(wallThick, h, d), mat);
-      sideR.position.set(w / 2 - wallThick / 2, h / 2, 0);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(w, wallThick, d), mat);
-      roof.position.set(0, h - wallThick / 2, 0);
-
-      [sideL, sideR, roof].forEach((m) => {
-        m.castShadow = true;
-        m.receiveShadow = true;
-        group.add(m);
-      });
+      const t = 0.28;
+      const sideL = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), mat);
+      sideL.position.set(-w / 2 + t / 2, h / 2, 0);
+      const sideR = new THREE.Mesh(new THREE.BoxGeometry(t, h, d), mat);
+      sideR.position.set(w / 2 - t / 2, h / 2, 0);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w, t, d), mat);
+      roof.position.set(0, h - t / 2, 0);
+      [sideL, sideR, roof].forEach((m) => { m.castShadow = true; m.receiveShadow = true; group.add(m); });
       scene.add(group);
-
-      // Approximate world AABB for simple horizontal collision
       group.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(group);
-      colliders.push({
-        minX: box.min.x,
-        maxX: box.max.x,
-        minZ: box.min.z,
-        maxZ: box.max.z,
-        height: box.max.y
-      });
+      colliders.push({ minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z, height: box.max.y });
     }
 
     // Perimeter walls
-    addSolidBox(56, 4.5, 1.2, 0, 2.25, -28, 0x334155, 16, 1);
-    addSolidBox(56, 4.5, 1.2, 0, 2.25, 28, 0x334155, 16, 1);
-    addSolidBox(1.2, 4.5, 56, -28, 2.25, 0, 0x334155, 16, 1);
-    addSolidBox(1.2, 4.5, 56, 28, 2.25, 0, 0x334155, 16, 1);
+    addSolidBox(56, 5, 1.2, 0, 2.5, -28, 0x334155, 16, 1);
+    addSolidBox(56, 5, 1.2, 0, 2.5, 28, 0x334155, 16, 1);
+    addSolidBox(1.2, 5, 56, -28, 2.5, 0, 0x334155, 16, 1);
+    addSolidBox(1.2, 5, 56, 28, 2.5, 0, 0x334155, 16, 1);
 
-    // Shipment-inspired container layout
-    addContainer(3.2, 2.8, 9.5, -9, 0, -4, 0, 0xb91c1c);
-    addContainer(3.2, 2.8, 9.5,  9, 0, -4, 0, 0x1d4ed8);
-    addContainer(3.2, 2.8, 8.5,  0, 0, -15, Math.PI / 2, 0x15803d);
-    addSolidBox(3.2, 2.8, 9.0, -14, 1.4, 9, 0xd97706, 3, 1);
-    addSolidBox(3.2, 2.8, 9.0,  14, 1.4, 9, 0x475569, 3, 1);
+    // Buildings in corners/sides for corner-peeking & route play
+    addBuilding(-18, -17, 9, 5.2, 8, 0x475569);
+    addBuilding( 18, -17, 9, 5.2, 8, 0x3f4d5e);
+    addBuilding(-18,  15, 8, 4.4, 7, 0x52525b);
 
-    // Low crates for slide & crouch cover
-    addSolidBox(2.4, 1.2, 2.4, 0, 0.6, 2, 0x92400e, 1, 1);
-    addSolidBox(2.2, 1.2, 2.2, -5, 0.6, 8, 0x92400e, 1, 1);
-    addSolidBox(2.2, 1.2, 2.2,  5, 0.6, 8, 0x92400e, 1, 1);
+    // Containers & crates
+    addContainer(3.2, 2.8, 9.5, -8, 0, -4, 0, 0xb91c1c);
+    addContainer(3.2, 2.8, 9.5,  8, 0, -4, 0, 0x1d4ed8);
+    addContainer(3.2, 2.8, 8.5,  0, 0, -14, Math.PI / 2, 0x15803d);
+    addSolidBox(2.4, 1.2, 2.4, 0, 0.6, 3, 0x92400e, 1, 1);
+    addSolidBox(2.2, 1.2, 2.2, -5, 0.6, 9, 0x92400e, 1, 1);
+    addSolidBox(2.2, 1.2, 2.2,  5, 0.6, 9, 0x92400e, 1, 1);
 
-    // Operator viewmodel (arm + gun with skin) attached to camera
+    // === 5. OPERATOR & WEAPON VIEWMODEL (WITH SNIPER SCOPE) ===
     const viewModel = new THREE.Group();
     const armMat = new THREE.MeshStandardMaterial({ color: OPERATORS.vanguard.suit, roughness: 0.7 });
     const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.55), armMat);
@@ -430,43 +490,58 @@
     barrel.position.set(0, 0.02, -0.34);
     const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.22), accentMat);
     stock.position.set(0, -0.01, 0.32);
-    gunGroup.add(receiver, barrel, stock);
+
+    // Sniper scope tube visible when Sniper is selected
+    const scopeGroup = new THREE.Group();
+    const scopeTube = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.032, 0.032, 0.34, 12),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.7 })
+    );
+    scopeTube.rotation.x = Math.PI / 2;
+    scopeTube.position.set(0, 0.105, -0.04);
+    const scopeLens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.026, 0.02, 12),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    scopeLens.rotation.x = Math.PI / 2;
+    scopeLens.position.set(0, 0.105, -0.215);
+    scopeGroup.add(scopeTube, scopeLens);
+    scopeGroup.visible = false;
+
+    gunGroup.add(receiver, barrel, stock, scopeGroup);
     viewModel.add(gunGroup);
     camera.add(viewModel);
     scene.add(camera);
 
-    // Targets
+    // === 6. TARGETS ===
     const targets = [];
     let score = 0;
     const scoreEl = document.getElementById('score');
 
     function randomArenaSpot() {
-      for (let attempt = 0; attempt < 25; attempt++) {
+      for (let i = 0; i < 25; i++) {
         const x = (Math.random() - 0.5) * 44;
         const z = (Math.random() - 0.5) * 44;
-        const hitBox = colliders.some(
-          (c) => x > c.minX - 1.1 && x < c.maxX + 1.1 && z > c.minZ - 1.1 && z < c.maxZ + 1.1
-        );
-        if (!hitBox) return { x, z };
+        const hit = colliders.some((c) => x > c.minX - 1.2 && x < c.maxX + 1.2 && z > c.minZ - 1.2 && z < c.maxZ + 1.2);
+        if (!hit) return { x, z };
       }
       return { x: 0, z: -6 };
     }
 
     function spawnTarget() {
-      const tMesh = new THREE.Mesh(
+      const m = new THREE.Mesh(
         new THREE.BoxGeometry(1.0, 1.75, 1.0),
         new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 })
       );
-      tMesh.castShadow = true;
-      tMesh.receiveShadow = true;
+      m.castShadow = true; m.receiveShadow = true;
       const spot = randomArenaSpot();
-      tMesh.position.set(spot.x, 0.875, spot.z);
-      scene.add(tMesh);
-      targets.push(tMesh);
+      m.position.set(spot.x, getGroundHeightAt(spot.x, spot.z) + 0.875, spot.z);
+      scene.add(m);
+      targets.push(m);
     }
-    for (let i = 0; i < 7; i++) spawnTarget();
+    for (let i = 0; i < 8; i++) spawnTarget();
 
-    // UI & loadout state
+    // === 7. LOADOUT & SENSITIVITY UI ===
     const overlay = document.getElementById('overlay');
     const opSelect = document.getElementById('op-select');
     const catSelect = document.getElementById('cat-select');
@@ -479,9 +554,11 @@
     const hudGun = document.getElementById('hud-gun');
     const hudSkin = document.getElementById('hud-skin');
     const hudState = document.getElementById('hud-state');
+    const scopeOverlay = document.getElementById('scope-overlay');
 
     let selectedSkinIdx = 0;
     let sensitivity = parseFloat(sensRange.value);
+    let isAiming = false;
 
     function syncLoadoutUI() {
       const op = OPERATORS[opSelect.value];
@@ -500,15 +577,16 @@
       bodyMat.emissiveIntensity = skin.emissive ? 0.35 : 0;
       accentMat.color.setHex(skin.accent);
 
-      // Slight shape scale per weapon class
-      const scaleMap = {
+      scopeGroup.visible = catSelect.value === 'sniper';
+
+      const scales = {
         smg: [0.9, 0.9, 0.85],
         lmg: [1.35, 1.35, 1.35],
         sniper: [0.85, 0.9, 1.45],
         shotgun: [1.15, 1.05, 1.05],
         marksman: [0.95, 0.95, 1.25]
       };
-      const [sx, sy, sz] = scaleMap[catSelect.value];
+      const [sx, sy, sz] = scales[catSelect.value];
       gunGroup.scale.set(sx, sy, sz);
 
       hudOp.textContent = op.label;
@@ -517,19 +595,13 @@
     }
 
     opSelect.addEventListener('change', syncLoadoutUI);
-    catSelect.addEventListener('change', () => {
-      selectedSkinIdx = 0;
-      syncLoadoutUI();
-    });
+    catSelect.addEventListener('change', () => { selectedSkinIdx = 0; syncLoadoutUI(); });
     skin0Btn.addEventListener('click', () => { selectedSkinIdx = 0; syncLoadoutUI(); });
     skin1Btn.addEventListener('click', () => { selectedSkinIdx = 1; syncLoadoutUI(); });
-    sensRange.addEventListener('input', () => {
-      sensitivity = parseFloat(sensRange.value);
-      syncLoadoutUI();
-    });
+    sensRange.addEventListener('input', () => { sensitivity = parseFloat(sensRange.value); syncLoadoutUI(); });
     syncLoadoutUI();
 
-    // Pointer lock & look
+    // === 8. POINTER LOCK, MOVEMENT, SLIDE-JUMP, PEEK, DIVE & DIG ===
     let isLocked = false;
     let yaw = 0, pitch = 0;
 
@@ -537,8 +609,8 @@
       overlay.style.display = 'none';
       if (document.body.requestPointerLock) {
         try {
-          const res = document.body.requestPointerLock();
-          if (res && typeof res.catch === 'function') res.catch(() => {});
+          const r = document.body.requestPointerLock();
+          if (r && typeof r.catch === 'function') r.catch(() => {});
         } catch (_) {}
       }
     }
@@ -547,150 +619,228 @@
     document.addEventListener('pointerlockchange', () => {
       isLocked = document.pointerLockElement === document.body;
       if (!isLocked) {
+        isAiming = false;
+        scopeOverlay.classList.remove('active');
         overlay.style.display = 'flex';
       }
     });
 
     document.addEventListener('mousemove', (e) => {
       if (!isLocked) return;
-      const factor = 0.0012 * sensitivity;
+      const aimMult = isAiming ? 0.55 : 1.0;
+      const factor = 0.0014 * sensitivity * aimMult;
       yaw -= e.movementX * factor;
       pitch = Math.max(-Math.PI / 2.15, Math.min(Math.PI / 2.15, pitch - e.movementY * factor));
-      camera.rotation.order = 'YXZ';
-      camera.rotation.y = yaw;
-      camera.rotation.x = pitch;
     });
 
-    // Movement, Jump & Slide
     const keys = {};
     let vy = 0;
     let onGround = true;
     let isSliding = false;
     let slideTimer = 0;
     let slideCooldown = 0;
+    let isDiving = false;
+    let diveTimer = 0;
     let recoilOffset = 0;
+    let peekLean = 0; // -1 left, +1 right
 
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const slideDir = new THREE.Vector3();
+    const diveDir = new THREE.Vector3();
+
+    function getMoveInput() {
+      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+      right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      let mx = 0, mz = 0;
+      if (keys['KeyW']) { mx += forward.x; mz += forward.z; }
+      if (keys['KeyS']) { mx -= forward.x; mz -= forward.z; }
+      if (keys['KeyA']) { mx -= right.x; mz -= right.z; }
+      if (keys['KeyD']) { mx += right.x; mz += right.z; }
+      const len = Math.hypot(mx, mz);
+      if (len > 0) { mx /= len; mz /= len; }
+      return { mx, mz, moving: len > 0 };
+    }
+
+    // Slide-jump: jumping while sliding gives an extra burst!
     function triggerJump() {
-      if (onGround && !isSliding) {
-        vy = 0.24;
+      if (!onGround) return;
+      if (isSliding) {
+        isSliding = false;
+        slideTimer = 0;
+        vy = 0.28;
+        onGround = false;
+        diveDir.copy(slideDir);
+        diveTimer = 14; // fast slide-jump momentum
+      } else if (!isDiving) {
+        vy = 0.25;
         onGround = false;
       }
     }
 
+    // Slide ONLY when running/moving on ground (not jump-then-slide without running)
     function triggerSlide() {
-      if (onGround && !isSliding && slideCooldown <= 0) {
+      const { mx, mz, moving } = getMoveInput();
+      if (onGround && moving && !isSliding && !isDiving && slideCooldown <= 0) {
         isSliding = true;
-        slideTimer = 28; // frames
-        slideCooldown = 45;
+        slideTimer = 26;
+        slideCooldown = 36;
+        slideDir.set(mx, 0, mz);
+      }
+    }
+
+    // Dolphin dive when moving
+    function triggerDive() {
+      const { mx, mz, moving } = getMoveInput();
+      if (!isDiving && !isSliding && (moving || !onGround)) {
+        isDiving = true;
+        diveTimer = 24;
+        vy = 0.18;
+        onGround = false;
+        diveDir.set(moving ? mx : forward.x, 0, moving ? mz : forward.z);
       }
     }
 
     document.getElementById('btn-jump').addEventListener('click', triggerJump);
     document.getElementById('btn-slide').addEventListener('click', triggerSlide);
 
-    document.addEventListener('keydown', (e) => {
-      keys[e.code] = true;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        triggerJump();
-      }
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyC') {
-        triggerSlide();
-      }
-    });
-    document.addEventListener('keyup', (e) => {
-      keys[e.code] = false;
-    });
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // Shooting
     const raycaster = new THREE.Raycaster();
     document.addEventListener('mousedown', (e) => {
-      if (!isLocked || e.button !== 0) return;
-      recoilOffset = 0.09;
-      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-      const hits = raycaster.intersectObjects(targets);
-      if (hits.length > 0) {
-        const hitObj = hits[0].object;
-        const spot = randomArenaSpot();
-        hitObj.position.set(spot.x, 0.875, spot.z);
-        score += 10;
-        scoreEl.textContent = score;
+      if (!isLocked) return;
+      if (e.button === 2) {
+        isAiming = true;
+        if (catSelect.value === 'sniper') scopeOverlay.classList.add('active');
+        return;
       }
+      if (e.button === 0) {
+        recoilOffset = 0.11;
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+        const hits = raycaster.intersectObjects(targets);
+        if (hits.length > 0) {
+          const hitObj = hits[0].object;
+          const spot = randomArenaSpot();
+          hitObj.position.set(spot.x, getGroundHeightAt(spot.x, spot.z) + 0.875, spot.z);
+          score += 10;
+          scoreEl.textContent = score;
+        }
+      }
+    });
+
+    document.addEventListener('mouseup', (e) => {
+      if (e.button === 2) {
+        isAiming = false;
+        scopeOverlay.classList.remove('active');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); triggerJump(); }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyC') triggerSlide();
+      if (e.code === 'KeyX') triggerDive();
+      if (e.code === 'KeyF' && isLocked) {
+        const reachX = camera.position.x - Math.sin(yaw) * 2.5;
+        const reachZ = camera.position.z - Math.cos(yaw) * 2.5;
+        digAtWorldPos(reachX, reachZ);
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
     });
 
     function collidesXZ(nx, nz, eyeY) {
       const r = 0.55;
       const feetY = eyeY - 1.65;
       return colliders.some(
-        (c) =>
-          feetY < c.height - 0.15 &&
-          nx + r > c.minX &&
-          nx - r < c.maxX &&
-          nz + r > c.minZ &&
-          nz - r < c.maxZ
+        (c) => feetY < c.height - 0.15 && nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ
       );
     }
-
-    const forward = new THREE.Vector3();
-    const right = new THREE.Vector3();
-    const slideDir = new THREE.Vector3();
 
     function animate() {
       requestAnimationFrame(animate);
 
       if (slideCooldown > 0) slideCooldown--;
-      recoilOffset = Math.max(0, recoilOffset - 0.012);
-      gunGroup.position.z = -0.55 + recoilOffset;
+      recoilOffset = Math.max(0, recoilOffset - 0.014);
+      gunGroup.position.z = (isAiming ? -0.36 : -0.55) + recoilOffset;
+      gunGroup.position.x = isAiming ? 0.0 : 0.28;
+      gunGroup.position.y = isAiming ? -0.14 : -0.2;
+
+      const targetFov = isAiming ? (catSelect.value === 'sniper' ? SCOPE_FOV : ADS_FOV) : BASE_FOV;
+      camera.fov += (targetFov - camera.fov) * 0.25;
+      camera.updateProjectionMatrix();
 
       if (isLocked) {
-        forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-        right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+        const { mx, mz } = getMoveInput();
 
-        let moveX = 0;
-        let moveZ = 0;
-        if (keys['KeyW']) { moveX += forward.x; moveZ += forward.z; }
-        if (keys['KeyS']) { moveX -= forward.x; moveZ -= forward.z; }
-        if (keys['KeyA']) { moveX -= right.x; moveZ -= right.z; }
-        if (keys['KeyD']) { moveX += right.x; moveZ += right.z; }
+        // Peeking with Q and E
+        const desiredPeek = (keys['KeyE'] ? 1 : 0) - (keys['KeyQ'] ? 1 : 0);
+        peekLean += (desiredPeek - peekLean) * 0.2;
 
-        const len = Math.hypot(moveX, moveZ);
-        if (len > 0) {
-          moveX /= len;
-          moveZ /= len;
-        }
+        let moveStepX = 0;
+        let moveStepZ = 0;
 
-        if (isSliding) {
+        if (isDiving) {
+          diveTimer--;
+          const diveSpeed = 0.28;
+          moveStepX = diveDir.x * diveSpeed;
+          moveStepZ = diveDir.z * diveSpeed;
+          if (diveTimer <= 0) isDiving = false;
+        } else if (isSliding) {
           slideTimer--;
-          if (len > 0) slideDir.set(moveX, 0, moveZ);
-          else if (slideDir.lengthSq() === 0) slideDir.copy(forward);
-          const slideSpeed = 0.25;
-          const nextX = camera.position.x + slideDir.x * slideSpeed;
-          const nextZ = camera.position.z + slideDir.z * slideSpeed;
-          if (!collidesXZ(nextX, camera.position.z, SLIDE_EYE)) camera.position.x = nextX;
-          if (!collidesXZ(camera.position.x, nextZ, SLIDE_EYE)) camera.position.z = nextZ;
+          const slideSpeed = 0.29;
+          moveStepX = slideDir.x * slideSpeed;
+          moveStepZ = slideDir.z * slideSpeed;
           if (slideTimer <= 0) isSliding = false;
         } else {
-          const walkSpeed = 0.15;
-          const nextX = camera.position.x + moveX * walkSpeed;
-          const nextZ = camera.position.z + moveZ * walkSpeed;
-          if (!collidesXZ(nextX, camera.position.z, camera.position.y)) camera.position.x = nextX;
-          if (!collidesXZ(camera.position.x, nextZ, camera.position.y)) camera.position.z = nextZ;
+          const sprintSpeed = 0.20;
+          moveStepX = mx * sprintSpeed;
+          moveStepZ = mz * sprintSpeed;
         }
 
-        // Vertical jump & gravity
-        vy -= 0.011;
-        camera.position.y += vy;
-        const targetEye = isSliding ? SLIDE_EYE : STAND_EYE;
-        if (camera.position.y <= targetEye) {
-          camera.position.y = targetEye;
-          vy = 0;
-          onGround = true;
+        // Slide-jump extra horizontal boost
+        if (!onGround && diveTimer > 0 && !isDiving) {
+          diveTimer--;
+          moveStepX += diveDir.x * 0.08;
+          moveStepZ += diveDir.z * 0.08;
         }
+
+        const nextX = camera.position.x + moveStepX;
+        const nextZ = camera.position.z + moveStepZ;
+        if (!collidesXZ(nextX, camera.position.z, camera.position.y)) camera.position.x = nextX;
+        if (!collidesXZ(camera.position.x, nextZ, camera.position.y)) camera.position.z = nextZ;
 
         camera.position.x = Math.max(-26.8, Math.min(26.8, camera.position.x));
         camera.position.z = Math.max(-26.8, Math.min(26.8, camera.position.z));
 
-        hudState.textContent = isSliding ? 'Sliding' : (!onGround ? 'Airborne' : 'Active');
+        // Vertical gravity & ground height (including dug pits)
+        const floorY = getGroundHeightAt(camera.position.x, camera.position.z);
+        const eyeOffset = isDiving ? DIVE_EYE : (isSliding ? SLIDE_EYE : STAND_EYE);
+        const targetEyeY = floorY + eyeOffset;
+
+        vy -= 0.012;
+        camera.position.y += vy;
+        if (camera.position.y <= targetEyeY) {
+          camera.position.y = targetEyeY;
+          vy = 0;
+          onGround = true;
+          isDiving = false;
+        }
+
+        // Apply camera look + corner peek offset & roll
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+        camera.rotation.z = -peekLean * 0.16;
+        viewModel.position.x = peekLean * 0.16;
+
+        if (isDiving) hudState.textContent = 'Dolphin Dive';
+        else if (isSliding) hudState.textContent = 'Sliding';
+        else if (!onGround) hudState.textContent = 'Airborne';
+        else if (Math.abs(peekLean) > 0.2) hudState.textContent = peekLean > 0 ? 'Peeking Right' : 'Peeking Left';
+        else hudState.textContent = 'Running';
       } else {
         hudState.textContent = 'Paused';
       }
