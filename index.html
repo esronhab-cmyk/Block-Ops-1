@@ -1,1 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Call of Hood - 3D Prototype</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #1a1a2e; font-family: Arial, sans-serif; color: white; }
+    #hud {
+      position: absolute; top: 15px; left: 15px;
+      background: rgba(0,0,0,0.55); padding: 10px 16px; border-radius: 8px;
+      pointer-events: none;
+    }
+    #crosshair {
+      position: absolute; top: 50%; left: 50%; width: 14px; height: 14px;
+      margin-left: -7px; margin-top: -7px; pointer-events: none;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: #00ffaa;
+    }
+    #crosshair::before { top: 6px; left: 0; width: 14px; height: 2px; }
+    #crosshair::after { top: 0; left: 6px; width: 2px; height: 14px; }
+    #overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.75);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; text-align: center;
+    }
+    #overlay h1 { font-size: 48px; margin-bottom: 10px; color: #00ffaa; letter-spacing: 2px; }
+    #overlay p { font-size: 18px; color: #ddd; margin: 4px; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div><strong>CALL OF HOOD</strong></div>
+    <div>Score: <span id="score">0</span></div>
+  </div>
+  <div id="crosshair"></div>
+  <div id="overlay">
+    <h1>CALL OF HOOD</h1>
+    <p>Click anywhere to start</p>
+    <p>Move: WASD | Jump: Space | Look: Mouse | Shoot: Left Click</p>
+    <p>(Press ESC to unlock mouse)</p>
+  </div>
 
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.Fog(0x87ceeb, 20, 75);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.7, 10);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(10, 20, 10);
+    scene.add(dirLight);
+
+    // Ground (street / courtyard)
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 60),
+      new THREE.MeshStandardMaterial({ color: 0x3a3a3f })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    // Simple block cover & arena walls
+    const obstacles = [];
+    function addBox(w, h, d, x, y, z, color) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color })
+      );
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      obstacles.push(mesh);
+      return mesh;
+    }
+
+    // Perimeter walls
+    addBox(60, 4, 1, 0, 2, -30, 0x6b7280);
+    addBox(60, 4, 1, 0, 2, 30, 0x6b7280);
+    addBox(1, 4, 60, -30, 2, 0, 0x6b7280);
+    addBox(1, 4, 60, 30, 2, 0, 0x6b7280);
+
+    // Street-style crates & barriers for cover
+    addBox(4, 1.5, 1.5, -5, 0.75, 0, 0xb45309);
+    addBox(4, 1.5, 1.5, 6, 0.75, -4, 0xb45309);
+    addBox(2.5, 2.5, 2.5, 0, 1.25, -8, 0x4b5563);
+    addBox(5, 2, 1.5, -10, 1, -12, 0x7c2d12);
+    addBox(5, 2, 1.5, 10, 1, -14, 0x7c2d12);
+
+    // Arcade target blocks
+    const targets = [];
+    let score = 0;
+    const scoreEl = document.getElementById('score');
+
+    function spawnTarget() {
+      const target = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 1.8, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+      );
+      target.position.set(
+        (Math.random() - 0.5) * 40,
+        0.9,
+        (Math.random() - 0.5) * 40
+      );
+      scene.add(target);
+      targets.push(target);
+    }
+    for (let i = 0; i < 6; i++) spawnTarget();
+
+    // Pointer lock & mouse look
+    const overlay = document.getElementById('overlay');
+    let isLocked = false;
+    let yaw = 0, pitch = 0;
+
+    overlay.addEventListener('click', () => {
+      document.body.requestPointerLock();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      isLocked = document.pointerLockElement === document.body;
+      overlay.style.display = isLocked ? 'none' : 'flex';
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!isLocked) return;
+      yaw -= e.movementX * 0.0022;
+      pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch - e.movementY * 0.0022));
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+    });
+
+    // Movement
+    const keys = {};
+    let vy = 0, onGround = true;
+    document.addEventListener('keydown', (e) => keys[e.code] = true);
+    document.addEventListener('keyup', (e) => keys[e.code] = false);
+
+    // Shooting (raycast from crosshair)
+    const raycaster = new THREE.Raycaster();
+    document.addEventListener('mousedown', (e) => {
+      if (!isLocked || e.button !== 0) return;
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const hits = raycaster.intersectObjects(targets);
+      if (hits.length > 0) {
+        const hitTarget = hits[0].object;
+        hitTarget.position.set(
+          (Math.random() - 0.5) * 40,
+          0.9,
+          (Math.random() - 0.5) * 40
+        );
+        score += 10;
+        scoreEl.textContent = score;
+      }
+    });
+
+    // Game loop
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    function animate() {
+      requestAnimationFrame(animate);
+      if (isLocked) {
+        const speed = 0.14;
+        forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+        right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+
+        if (keys['KeyW']) camera.position.addScaledVector(forward, speed);
+        if (keys['KeyS']) camera.position.addScaledVector(forward, -speed);
+        if (keys['KeyA']) camera.position.addScaledVector(right, -speed);
+        if (keys['KeyD']) camera.position.addScaledVector(right, speed);
+
+        if (keys['Space'] && onGround) {
+          vy = 0.22;
+          onGround = false;
+        }
+        vy -= 0.01;
+        camera.position.y += vy;
+        if (camera.position.y <= 1.7) {
+          camera.position.y = 1.7;
+          vy = 0;
+          onGround = true;
+        }
+
+        // Keep inside arena bounds
+        camera.position.x = Math.max(-28, Math.min(28, camera.position.x));
+        camera.position.z = Math.max(-28, Math.min(28, camera.position.z));
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
