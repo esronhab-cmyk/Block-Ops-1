@@ -2,196 +2,699 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Call of Hood - 3D Prototype</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Block Ops - Dockyard Arena</title>
   <style>
-    body { margin: 0; overflow: hidden; background: #1a1a2e; font-family: Arial, sans-serif; color: white; }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #111827;
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      color: #f9fafb;
+    }
     #hud {
-      position: absolute; top: 15px; left: 15px;
-      background: rgba(0,0,0,0.55); padding: 10px 16px; border-radius: 8px;
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.45;
       pointer-events: none;
+      backdrop-filter: blur(6px);
+    }
+    #weapon-hud {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 14px;
+      border-radius: 10px;
+      text-align: right;
+      pointer-events: none;
+      backdrop-filter: blur(6px);
     }
     #crosshair {
-      position: absolute; top: 50%; left: 50%; width: 14px; height: 14px;
-      margin-left: -7px; margin-top: -7px; pointer-events: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
     }
     #crosshair::before, #crosshair::after {
-      content: ''; position: absolute; background: #00ffaa;
+      content: '';
+      position: absolute;
+      background: #34d399;
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.75);
     }
-    #crosshair::before { top: 6px; left: 0; width: 14px; height: 2px; }
-    #crosshair::after { top: 0; left: 6px; width: 2px; height: 14px; }
+    #crosshair::before { top: 8px; left: 0; width: 18px; height: 2px; }
+    #crosshair::after { top: 0; left: 8px; width: 2px; height: 18px; }
+
+    #action-buttons {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      display: flex;
+      gap: 10px;
+      z-index: 15;
+    }
+    .action-btn {
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.88);
+      color: #f8fafc;
+      cursor: pointer;
+    }
+    .action-btn:hover { background: rgba(51, 65, 85, 0.95); }
+    .action-btn:active { transform: scale(0.97); background: #059669; }
+
     #overlay {
-      position: absolute; inset: 0; background: rgba(0,0,0,0.75);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      cursor: pointer; text-align: center;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+      overflow-y: auto;
     }
-    #overlay h1 { font-size: 48px; margin-bottom: 10px; color: #00ffaa; letter-spacing: 2px; }
-    #overlay p { font-size: 18px; color: #ddd; margin: 4px; }
+    .panel {
+      width: 100%;
+      max-width: 680px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .panel h1 {
+      margin: 0 0 4px;
+      font-size: 28px;
+      color: #34d399;
+      letter-spacing: 1px;
+    }
+    .sub { margin: 0 0 16px; color: #94a3b8; font-size: 13px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    label.block-label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 6px; font-weight: 600; }
+    select, input[type="range"] {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    .skin-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .skin-btn {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .skin-btn.active {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.22);
+      color: #a7f3d0;
+    }
+    #start-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: #10b981;
+      color: #022c22;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #start-btn:hover { background: #34d399; }
+    .controls-hint { margin-top: 12px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
   </style>
 </head>
 <body>
   <div id="hud">
-    <div><strong>CALL OF HOOD</strong></div>
-    <div>Score: <span id="score">0</span></div>
+    <div><strong>BLOCK OPS // DOCKYARD</strong></div>
+    <div>Score: <span id="score">0</span> &nbsp;|&nbsp; Operator: <span id="hud-op">Vanguard</span></div>
+    <div>Status: <span id="hud-state">Ready</span></div>
   </div>
+
+  <div id="weapon-hud">
+    <div id="hud-gun" style="font-weight:700; color:#34d399;">Vector-9 (SMG)</div>
+    <div id="hud-skin" style="font-size:12px; color:#cbd5e1;">Skin: Cyber Pulse</div>
+  </div>
+
   <div id="crosshair"></div>
+
+  <div id="action-buttons">
+    <button id="btn-jump" class="action-btn" type="button">JUMP [Space]</button>
+    <button id="btn-slide" class="action-btn" type="button">SLIDE [Shift]</button>
+  </div>
+
   <div id="overlay">
-    <h1>CALL OF HOOD</h1>
-    <p>Click anywhere to start</p>
-    <p>Move: WASD | Jump: Space | Look: Mouse | Shoot: Left Click</p>
-    <p>(Press ESC to unlock mouse)</p>
+    <div class="panel">
+      <h1>BLOCK OPS</h1>
+      <p class="sub">Dockyard arena prototype — pick your operator, weapon category, skin, and look sensitivity.</p>
+
+      <div class="grid-2">
+        <div>
+          <label class="block-label" for="op-select">Operator (2 Styles)</label>
+          <select id="op-select">
+            <option value="vanguard">Vanguard (Navy / Slate Gear)</option>
+            <option value="striker">Striker (Desert Tan / Olive Gear)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block-label" for="sens-range">Crosshair Sensitivity: <span id="sens-val">2.4x</span></label>
+          <input id="sens-range" type="range" min="0.5" max="6.0" step="0.1" value="2.4" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label class="block-label" for="cat-select">Weapon Category (5 Classes)</label>
+          <select id="cat-select">
+            <option value="smg">SMG — Vector-9</option>
+            <option value="lmg">LMG — Saw-249</option>
+            <option value="sniper">Sniper — Lynx-50</option>
+            <option value="shotgun">Shotgun — Breach-12</option>
+            <option value="marksman">Marksman — Viper-MK</option>
+          </select>
+        </div>
+        <div>
+          <label class="block-label">Weapon Skin (2 Per Category)</label>
+          <div class="skin-row">
+            <button id="skin-0" class="skin-btn active" type="button">Skin 1</button>
+            <button id="skin-1" class="skin-btn" type="button">Skin 2</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="start-btn" type="button">DEPLOY INTO ARENA</button>
+      <div class="controls-hint">
+        Move: <strong>WASD</strong> &nbsp;|&nbsp; Jump: <strong>Space</strong> or <strong>JUMP</strong> &nbsp;|&nbsp; Slide: <strong>Shift / C</strong> or <strong>SLIDE</strong> &nbsp;|&nbsp; Shoot: <strong>Left Click</strong> &nbsp;|&nbsp; Pause / Menu: <strong>ESC</strong>
+      </div>
+    </div>
   </div>
 
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 
+    const WEAPONS = {
+      smg: {
+        name: 'Vector-9',
+        catLabel: 'SMG',
+        skins: [
+          { label: 'Cyber Pulse', primary: 0x06b6d4, accent: 0x1e1b4b, emissive: 0x0891b2 },
+          { label: 'Crimson Ops', primary: 0xdc2626, accent: 0x18181b, emissive: 0x7f1d1d }
+        ]
+      },
+      lmg: {
+        name: 'Saw-249',
+        catLabel: 'LMG',
+        skins: [
+          { label: 'Desert Sand', primary: 0xd6b472, accent: 0x4b5563, emissive: 0x000000 },
+          { label: 'Cobalt Strike', primary: 0x2563eb, accent: 0x0f172a, emissive: 0x1d4ed8 }
+        ]
+      },
+      sniper: {
+        name: 'Lynx-50',
+        catLabel: 'Sniper',
+        skins: [
+          { label: 'Arctic Ghost', primary: 0xf1f5f9, accent: 0x64748b, emissive: 0x000000 },
+          { label: 'Gold Rush', primary: 0xf59e0b, accent: 0x1c1917, emissive: 0x92400e }
+        ]
+      },
+      shotgun: {
+        name: 'Breach-12',
+        catLabel: 'Shotgun',
+        skins: [
+          { label: 'Hazard Stripe', primary: 0xeab308, accent: 0x111827, emissive: 0x000000 },
+          { label: 'Obsidian', primary: 0x1f2937, accent: 0x9ca3af, emissive: 0x111827 }
+        ]
+      },
+      marksman: {
+        name: 'Viper-MK',
+        catLabel: 'Marksman',
+        skins: [
+          { label: 'Forest Camo', primary: 0x3f6212, accent: 0x365314, emissive: 0x000000 },
+          { label: 'Solar Flare', primary: 0xf97316, accent: 0x431407, emissive: 0x9a3412 }
+        ]
+      }
+    };
+
+    const OPERATORS = {
+      vanguard: { label: 'Vanguard', suit: 0x1e3a8a, vest: 0x334155 },
+      striker:  { label: 'Striker',  suit: 0xb48a5a, vest: 0x3f4d36 }
+    };
+
+    // Procedural textures for richer dockyard surface detail
+    function makeGridTexture(baseHex, lineHex, repeatX = 1, repeatY = 1) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+
+      ctx.strokeStyle = lineHex;
+      ctx.lineWidth = 4;
+      for (let x = 0; x <= 256; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 256);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= 256; y += 64) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(256, y);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87ceeb);
-    scene.fog = new THREE.Fog(0x87ceeb, 20, 75);
+    scene.background = new THREE.Color(0x94a3b8);
+    scene.fog = new THREE.FogExp2(0x94a3b8, 0.016);
 
-    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 1.7, 10);
+    const camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.1, 140);
+    const STAND_EYE = 1.72;
+    const SLIDE_EYE = 0.85;
+    camera.position.set(0, STAND_EYE, 14);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     document.body.appendChild(renderer.domElement);
 
     // Lighting
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
-    scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    dirLight.position.set(10, 20, 10);
-    scene.add(dirLight);
+    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.15);
+    scene.add(hemi);
 
-    // Ground (street / courtyard)
+    const sun = new THREE.DirectionalLight(0xfffbeb, 1.85);
+    sun.position.set(18, 28, 16);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 85;
+    const d = 28;
+    sun.shadow.camera.left = -d;
+    sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d;
+    sun.shadow.camera.bottom = -d;
+    scene.add(sun);
+
+    // Dockyard ground
+    const groundTex = makeGridTexture('#475569', '#334155', 14, 14);
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(60, 60),
-      new THREE.MeshStandardMaterial({ color: 0x3a3a3f })
+      new THREE.PlaneGeometry(56, 56),
+      new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.85, metalness: 0.1 })
     );
     floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
     scene.add(floor);
 
-    // Simple block cover & arena walls
-    const obstacles = [];
-    function addBox(w, h, d, x, y, z, color) {
+    const colliders = []; // { minX, maxX, minZ, maxZ, height }
+    function addSolidBox(w, h, d, x, y, z, colorHex, repeatX = 2, repeatY = 1) {
+      const tex = makeGridTexture('#' + colorHex.toString(16).padStart(6, '0'), 'rgba(15,23,42,0.35)', repeatX, repeatY);
       const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshStandardMaterial({ color })
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65, metalness: 0.25 })
       );
       mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       scene.add(mesh);
-      obstacles.push(mesh);
+      colliders.push({
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minZ: z - d / 2,
+        maxZ: z + d / 2,
+        height: y + h / 2
+      });
       return mesh;
     }
 
+    // Open-ended shipping container (left, right, roof walls so player can run through)
+    function addContainer(w, h, d, x, y, z, rotY, colorHex) {
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+      group.rotation.y = rotY;
+      const tex = makeGridTexture('#' + colorHex.toString(16).padStart(6, '0'), 'rgba(0,0,0,0.35)', 3, 1);
+      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.58, metalness: 0.35 });
+
+      const wallThick = 0.28;
+      const sideL = new THREE.Mesh(new THREE.BoxGeometry(wallThick, h, d), mat);
+      sideL.position.set(-w / 2 + wallThick / 2, h / 2, 0);
+      const sideR = new THREE.Mesh(new THREE.BoxGeometry(wallThick, h, d), mat);
+      sideR.position.set(w / 2 - wallThick / 2, h / 2, 0);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w, wallThick, d), mat);
+      roof.position.set(0, h - wallThick / 2, 0);
+
+      [sideL, sideR, roof].forEach((m) => {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        group.add(m);
+      });
+      scene.add(group);
+
+      // Approximate world AABB for simple horizontal collision
+      group.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(group);
+      colliders.push({
+        minX: box.min.x,
+        maxX: box.max.x,
+        minZ: box.min.z,
+        maxZ: box.max.z,
+        height: box.max.y
+      });
+    }
+
     // Perimeter walls
-    addBox(60, 4, 1, 0, 2, -30, 0x6b7280);
-    addBox(60, 4, 1, 0, 2, 30, 0x6b7280);
-    addBox(1, 4, 60, -30, 2, 0, 0x6b7280);
-    addBox(1, 4, 60, 30, 2, 0, 0x6b7280);
+    addSolidBox(56, 4.5, 1.2, 0, 2.25, -28, 0x334155, 16, 1);
+    addSolidBox(56, 4.5, 1.2, 0, 2.25, 28, 0x334155, 16, 1);
+    addSolidBox(1.2, 4.5, 56, -28, 2.25, 0, 0x334155, 16, 1);
+    addSolidBox(1.2, 4.5, 56, 28, 2.25, 0, 0x334155, 16, 1);
 
-    // Street-style crates & barriers for cover
-    addBox(4, 1.5, 1.5, -5, 0.75, 0, 0xb45309);
-    addBox(4, 1.5, 1.5, 6, 0.75, -4, 0xb45309);
-    addBox(2.5, 2.5, 2.5, 0, 1.25, -8, 0x4b5563);
-    addBox(5, 2, 1.5, -10, 1, -12, 0x7c2d12);
-    addBox(5, 2, 1.5, 10, 1, -14, 0x7c2d12);
+    // Shipment-inspired container layout
+    addContainer(3.2, 2.8, 9.5, -9, 0, -4, 0, 0xb91c1c);
+    addContainer(3.2, 2.8, 9.5,  9, 0, -4, 0, 0x1d4ed8);
+    addContainer(3.2, 2.8, 8.5,  0, 0, -15, Math.PI / 2, 0x15803d);
+    addSolidBox(3.2, 2.8, 9.0, -14, 1.4, 9, 0xd97706, 3, 1);
+    addSolidBox(3.2, 2.8, 9.0,  14, 1.4, 9, 0x475569, 3, 1);
 
-    // Arcade target blocks
+    // Low crates for slide & crouch cover
+    addSolidBox(2.4, 1.2, 2.4, 0, 0.6, 2, 0x92400e, 1, 1);
+    addSolidBox(2.2, 1.2, 2.2, -5, 0.6, 8, 0x92400e, 1, 1);
+    addSolidBox(2.2, 1.2, 2.2,  5, 0.6, 8, 0x92400e, 1, 1);
+
+    // Operator viewmodel (arm + gun with skin) attached to camera
+    const viewModel = new THREE.Group();
+    const armMat = new THREE.MeshStandardMaterial({ color: OPERATORS.vanguard.suit, roughness: 0.7 });
+    const armMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.55), armMat);
+    armMesh.position.set(0.28, -0.26, -0.35);
+    viewModel.add(armMesh);
+
+    const gunGroup = new THREE.Group();
+    gunGroup.position.set(0.28, -0.2, -0.55);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35, metalness: 0.5 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.5, metalness: 0.4 });
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.48), bodyMat);
+    const barrel = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.32), accentMat);
+    barrel.position.set(0, 0.02, -0.34);
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.22), accentMat);
+    stock.position.set(0, -0.01, 0.32);
+    gunGroup.add(receiver, barrel, stock);
+    viewModel.add(gunGroup);
+    camera.add(viewModel);
+    scene.add(camera);
+
+    // Targets
     const targets = [];
     let score = 0;
     const scoreEl = document.getElementById('score');
 
-    function spawnTarget() {
-      const target = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 1.8, 1.1),
-        new THREE.MeshStandardMaterial({ color: 0xef4444 })
-      );
-      target.position.set(
-        (Math.random() - 0.5) * 40,
-        0.9,
-        (Math.random() - 0.5) * 40
-      );
-      scene.add(target);
-      targets.push(target);
+    function randomArenaSpot() {
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const x = (Math.random() - 0.5) * 44;
+        const z = (Math.random() - 0.5) * 44;
+        const hitBox = colliders.some(
+          (c) => x > c.minX - 1.1 && x < c.maxX + 1.1 && z > c.minZ - 1.1 && z < c.maxZ + 1.1
+        );
+        if (!hitBox) return { x, z };
+      }
+      return { x: 0, z: -6 };
     }
-    for (let i = 0; i < 6; i++) spawnTarget();
 
-    // Pointer lock & mouse look
+    function spawnTarget() {
+      const tMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.0, 1.75, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.45 })
+      );
+      tMesh.castShadow = true;
+      tMesh.receiveShadow = true;
+      const spot = randomArenaSpot();
+      tMesh.position.set(spot.x, 0.875, spot.z);
+      scene.add(tMesh);
+      targets.push(tMesh);
+    }
+    for (let i = 0; i < 7; i++) spawnTarget();
+
+    // UI & loadout state
     const overlay = document.getElementById('overlay');
+    const opSelect = document.getElementById('op-select');
+    const catSelect = document.getElementById('cat-select');
+    const sensRange = document.getElementById('sens-range');
+    const sensVal = document.getElementById('sens-val');
+    const skin0Btn = document.getElementById('skin-0');
+    const skin1Btn = document.getElementById('skin-1');
+    const startBtn = document.getElementById('start-btn');
+    const hudOp = document.getElementById('hud-op');
+    const hudGun = document.getElementById('hud-gun');
+    const hudSkin = document.getElementById('hud-skin');
+    const hudState = document.getElementById('hud-state');
+
+    let selectedSkinIdx = 0;
+    let sensitivity = parseFloat(sensRange.value);
+
+    function syncLoadoutUI() {
+      const op = OPERATORS[opSelect.value];
+      const cat = WEAPONS[catSelect.value];
+      const skin = cat.skins[selectedSkinIdx];
+
+      skin0Btn.textContent = cat.skins[0].label;
+      skin1Btn.textContent = cat.skins[1].label;
+      skin0Btn.classList.toggle('active', selectedSkinIdx === 0);
+      skin1Btn.classList.toggle('active', selectedSkinIdx === 1);
+      sensVal.textContent = sensitivity.toFixed(1) + 'x';
+
+      armMat.color.setHex(op.suit);
+      bodyMat.color.setHex(skin.primary);
+      bodyMat.emissive.setHex(skin.emissive);
+      bodyMat.emissiveIntensity = skin.emissive ? 0.35 : 0;
+      accentMat.color.setHex(skin.accent);
+
+      // Slight shape scale per weapon class
+      const scaleMap = {
+        smg: [0.9, 0.9, 0.85],
+        lmg: [1.35, 1.35, 1.35],
+        sniper: [0.85, 0.9, 1.45],
+        shotgun: [1.15, 1.05, 1.05],
+        marksman: [0.95, 0.95, 1.25]
+      };
+      const [sx, sy, sz] = scaleMap[catSelect.value];
+      gunGroup.scale.set(sx, sy, sz);
+
+      hudOp.textContent = op.label;
+      hudGun.textContent = `${cat.name} (${cat.catLabel})`;
+      hudSkin.textContent = `Skin: ${skin.label}`;
+    }
+
+    opSelect.addEventListener('change', syncLoadoutUI);
+    catSelect.addEventListener('change', () => {
+      selectedSkinIdx = 0;
+      syncLoadoutUI();
+    });
+    skin0Btn.addEventListener('click', () => { selectedSkinIdx = 0; syncLoadoutUI(); });
+    skin1Btn.addEventListener('click', () => { selectedSkinIdx = 1; syncLoadoutUI(); });
+    sensRange.addEventListener('input', () => {
+      sensitivity = parseFloat(sensRange.value);
+      syncLoadoutUI();
+    });
+    syncLoadoutUI();
+
+    // Pointer lock & look
     let isLocked = false;
     let yaw = 0, pitch = 0;
 
-    overlay.addEventListener('click', () => {
-      document.body.requestPointerLock();
-    });
+    function lockPointer() {
+      overlay.style.display = 'none';
+      if (document.body.requestPointerLock) {
+        try {
+          const res = document.body.requestPointerLock();
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch (_) {}
+      }
+    }
+
+    startBtn.addEventListener('click', lockPointer);
     document.addEventListener('pointerlockchange', () => {
       isLocked = document.pointerLockElement === document.body;
-      overlay.style.display = isLocked ? 'none' : 'flex';
+      if (!isLocked) {
+        overlay.style.display = 'flex';
+      }
     });
+
     document.addEventListener('mousemove', (e) => {
       if (!isLocked) return;
-      yaw -= e.movementX * 0.0022;
-      pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch - e.movementY * 0.0022));
+      const factor = 0.0012 * sensitivity;
+      yaw -= e.movementX * factor;
+      pitch = Math.max(-Math.PI / 2.15, Math.min(Math.PI / 2.15, pitch - e.movementY * factor));
       camera.rotation.order = 'YXZ';
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
     });
 
-    // Movement
+    // Movement, Jump & Slide
     const keys = {};
-    let vy = 0, onGround = true;
-    document.addEventListener('keydown', (e) => keys[e.code] = true);
-    document.addEventListener('keyup', (e) => keys[e.code] = false);
+    let vy = 0;
+    let onGround = true;
+    let isSliding = false;
+    let slideTimer = 0;
+    let slideCooldown = 0;
+    let recoilOffset = 0;
 
-    // Shooting (raycast from crosshair)
+    function triggerJump() {
+      if (onGround && !isSliding) {
+        vy = 0.24;
+        onGround = false;
+      }
+    }
+
+    function triggerSlide() {
+      if (onGround && !isSliding && slideCooldown <= 0) {
+        isSliding = true;
+        slideTimer = 28; // frames
+        slideCooldown = 45;
+      }
+    }
+
+    document.getElementById('btn-jump').addEventListener('click', triggerJump);
+    document.getElementById('btn-slide').addEventListener('click', triggerSlide);
+
+    document.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        triggerJump();
+      }
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyC') {
+        triggerSlide();
+      }
+    });
+    document.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // Shooting
     const raycaster = new THREE.Raycaster();
     document.addEventListener('mousedown', (e) => {
       if (!isLocked || e.button !== 0) return;
+      recoilOffset = 0.09;
       raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
       const hits = raycaster.intersectObjects(targets);
       if (hits.length > 0) {
-        const hitTarget = hits[0].object;
-        hitTarget.position.set(
-          (Math.random() - 0.5) * 40,
-          0.9,
-          (Math.random() - 0.5) * 40
-        );
+        const hitObj = hits[0].object;
+        const spot = randomArenaSpot();
+        hitObj.position.set(spot.x, 0.875, spot.z);
         score += 10;
         scoreEl.textContent = score;
       }
     });
 
-    // Game loop
+    function collidesXZ(nx, nz, eyeY) {
+      const r = 0.55;
+      const feetY = eyeY - 1.65;
+      return colliders.some(
+        (c) =>
+          feetY < c.height - 0.15 &&
+          nx + r > c.minX &&
+          nx - r < c.maxX &&
+          nz + r > c.minZ &&
+          nz - r < c.maxZ
+      );
+    }
+
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
+    const slideDir = new THREE.Vector3();
+
     function animate() {
       requestAnimationFrame(animate);
+
+      if (slideCooldown > 0) slideCooldown--;
+      recoilOffset = Math.max(0, recoilOffset - 0.012);
+      gunGroup.position.z = -0.55 + recoilOffset;
+
       if (isLocked) {
-        const speed = 0.14;
         forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
         right.set(Math.cos(yaw), 0, -Math.sin(yaw));
 
-        if (keys['KeyW']) camera.position.addScaledVector(forward, speed);
-        if (keys['KeyS']) camera.position.addScaledVector(forward, -speed);
-        if (keys['KeyA']) camera.position.addScaledVector(right, -speed);
-        if (keys['KeyD']) camera.position.addScaledVector(right, speed);
+        let moveX = 0;
+        let moveZ = 0;
+        if (keys['KeyW']) { moveX += forward.x; moveZ += forward.z; }
+        if (keys['KeyS']) { moveX -= forward.x; moveZ -= forward.z; }
+        if (keys['KeyA']) { moveX -= right.x; moveZ -= right.z; }
+        if (keys['KeyD']) { moveX += right.x; moveZ += right.z; }
 
-        if (keys['Space'] && onGround) {
-          vy = 0.22;
-          onGround = false;
+        const len = Math.hypot(moveX, moveZ);
+        if (len > 0) {
+          moveX /= len;
+          moveZ /= len;
         }
-        vy -= 0.01;
+
+        if (isSliding) {
+          slideTimer--;
+          if (len > 0) slideDir.set(moveX, 0, moveZ);
+          else if (slideDir.lengthSq() === 0) slideDir.copy(forward);
+          const slideSpeed = 0.25;
+          const nextX = camera.position.x + slideDir.x * slideSpeed;
+          const nextZ = camera.position.z + slideDir.z * slideSpeed;
+          if (!collidesXZ(nextX, camera.position.z, SLIDE_EYE)) camera.position.x = nextX;
+          if (!collidesXZ(camera.position.x, nextZ, SLIDE_EYE)) camera.position.z = nextZ;
+          if (slideTimer <= 0) isSliding = false;
+        } else {
+          const walkSpeed = 0.15;
+          const nextX = camera.position.x + moveX * walkSpeed;
+          const nextZ = camera.position.z + moveZ * walkSpeed;
+          if (!collidesXZ(nextX, camera.position.z, camera.position.y)) camera.position.x = nextX;
+          if (!collidesXZ(camera.position.x, nextZ, camera.position.y)) camera.position.z = nextZ;
+        }
+
+        // Vertical jump & gravity
+        vy -= 0.011;
         camera.position.y += vy;
-        if (camera.position.y <= 1.7) {
-          camera.position.y = 1.7;
+        const targetEye = isSliding ? SLIDE_EYE : STAND_EYE;
+        if (camera.position.y <= targetEye) {
+          camera.position.y = targetEye;
           vy = 0;
           onGround = true;
         }
 
-        // Keep inside arena bounds
-        camera.position.x = Math.max(-28, Math.min(28, camera.position.x));
-        camera.position.z = Math.max(-28, Math.min(28, camera.position.z));
+        camera.position.x = Math.max(-26.8, Math.min(26.8, camera.position.x));
+        camera.position.z = Math.max(-26.8, Math.min(26.8, camera.position.z));
+
+        hudState.textContent = isSliding ? 'Sliding' : (!onGround ? 'Airborne' : 'Active');
+      } else {
+        hudState.textContent = 'Paused';
       }
+
       renderer.render(scene, camera);
     }
     animate();
